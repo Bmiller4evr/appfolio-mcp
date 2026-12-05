@@ -207,17 +207,53 @@ describe("AppFolioHttpClient", () => {
       const fetchImpl = vi.fn(async (url: unknown, _init?: RequestInit) => {
         if (isToken(url)) return tokenResponse(`t${++n}`);
         apiCalls++;
-        return apiCalls === 1 ? new Response("HTTP Token: Access denied.", { status: 401 }) : jsonResponse({ ok: 1 });
+        return apiCalls === 2 ? new Response("HTTP Token: Access denied.", { status: 401 }) : jsonResponse({ ok: apiCalls });
       });
-      await expect(oauthClient(fetchImpl as unknown as typeof fetch).request("GET", "/units")).resolves.toEqual({ ok: 1 });
+      const client = oauthClient(fetchImpl as unknown as typeof fetch);
+      await client.request("GET", "/units"); // caches t1
+      await expect(client.request("GET", "/units")).resolves.toEqual({ ok: 3 });
       const last = fetchImpl.mock.calls.at(-1)![1] as RequestInit;
       expect((last.headers as Record<string, string>).Authorization).toBe("Bearer t2");
     });
 
-    it("gives up after one 401 retry", async () => {
+    it("does not retry a 401 on a token fetched for this very request", async () => {
       const fetchImpl = vi.fn(async (url: unknown, _init?: RequestInit) => (isToken(url) ? tokenResponse("t") : new Response("denied", { status: 401 })));
       await expect(oauthClient(fetchImpl as unknown as typeof fetch).request("GET", "/units")).rejects.toThrow(/401/);
-      expect(fetchImpl.mock.calls.filter((c) => !isToken(c[0]))).toHaveLength(2);
+      expect(fetchImpl.mock.calls.filter((c) => isToken(c[0]))).toHaveLength(1);
+      expect(fetchImpl.mock.calls.filter((c) => !isToken(c[0]))).toHaveLength(1);
+    });
+
+    it("gives up after one 401 retry", async () => {
+      let apiCalls = 0;
+      const fetchImpl = vi.fn(async (url: unknown, _init?: RequestInit) => {
+        if (isToken(url)) return tokenResponse("t");
+        apiCalls++;
+        return apiCalls === 1 ? jsonResponse({}) : new Response("denied", { status: 401 });
+      });
+      const client = oauthClient(fetchImpl as unknown as typeof fetch);
+      await client.request("GET", "/units");
+      await expect(client.request("GET", "/units")).rejects.toThrow(/401/);
+      expect(apiCalls).toBe(3);
+    });
+
+    it("rejects a token response that is not JSON", async () => {
+      const fetchImpl = vi.fn(async (_url: unknown, _init?: RequestInit) => new Response("<html>oops</html>", { status: 200 }));
+      await expect(oauthClient(fetchImpl as unknown as typeof fetch).request("GET", "/units")).rejects.toThrow(/not JSON/);
+    });
+
+    it("reports a network failure on the token request as a token error", async () => {
+      const fetchImpl = vi.fn(async (_url: unknown, _init?: RequestInit) => {
+        throw new TypeError("fetch failed");
+      });
+      await expect(oauthClient(fetchImpl as unknown as typeof fetch).request("GET", "/units")).rejects.toThrow(/OAuth token request failed: TypeError/);
+    });
+
+    it("puts a timeout on the token request only, never on API calls", async () => {
+      const fetchImpl = vi.fn(async (url: unknown, _init?: RequestInit) => (isToken(url) ? tokenResponse("t") : jsonResponse({})));
+      await oauthClient(fetchImpl as unknown as typeof fetch).request("POST", "/reports/x", { body: {} });
+      const [tokenCall, apiCall] = fetchImpl.mock.calls;
+      expect((tokenCall![1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
+      expect((apiCall![1] as RequestInit).signal).toBeUndefined();
     });
 
     it("falls back to a 300 second lifetime when expires_in is unusable", async () => {

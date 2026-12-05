@@ -95,5 +95,9 @@ describe("loadConfig", () => {
     it("refuses an unrecognised auth value instead of silently using basic", () => {
       expect(() => loadConfig({ ...DB, APPFOLIO_DB_AUTH: "bearer" })).toThrow(ConfigError);
     });
+
+    it("refuses an unrecognised auth value even without Database API credentials", () => {
+      expect(() => loadConfig({ ...BASE_ENV, APPFOLIO_DB_AUTH: "bearer" })).toThrow(ConfigError);
+    });
   });
 });
