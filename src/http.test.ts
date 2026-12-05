@@ -284,4 +284,17 @@ describe("AppFolioHttpClient", () => {
       expect(headers["X-AppFolio-Database-ID"]).toBeUndefined();
     });
   });
+
+  it("strips sensitive fields from every response before returning it", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ TaxpayerId: "x", vendor_tax_id: "y", Name: "z" }));
+    const client = new AppFolioHttpClient({
+      baseUrl: "https://api.appfolio.com/api/v0",
+      username: "client-id",
+      password: "client-secret",
+      developerId: "dev-123",
+      fetchImpl,
+    });
+
+    await expect(client.request("GET", "/vendors")).resolves.toEqual({ Name: "z" });
+  });
 });

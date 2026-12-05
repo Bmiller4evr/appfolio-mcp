@@ -1,5 +1,6 @@
 // ABOUTME: Shared HTTP client for both AppFolio APIs (Basic or OAuth auth, retry/backoff, pagination).
 // ABOUTME: Every AppFolio network call in this codebase goes through here, nowhere else.
+import { redactSensitive } from "./redact";
 /** How the Database API client authenticates. AppFolio ends Basic Auth on 2027-03-01. */
 export type DbAuth = "basic" | "oauth";
 
@@ -169,7 +170,7 @@ export class AppFolioHttpClient {
 
     if (response.ok) {
       if (response.status === 204) return undefined;
-      return response.json();
+      return redactSensitive(await response.json());
     }
     throw new AppFolioHttpError(response.status, await response.text());
   }
