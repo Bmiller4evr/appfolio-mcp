@@ -1,5 +1,7 @@
 // ABOUTME: Parses and validates server configuration from environment variables.
 // ABOUTME: Fails loudly on partial module config rather than silently disabling.
+import type { DbAuth } from "./http";
+
 export type Role = "owner" | "admin";
 
 export interface AppFolioReportsConfig {
@@ -12,6 +14,10 @@ export interface AppFolioDatabaseConfig {
   developerId: string;
   clientId: string;
   clientSecret: string;
+  /** basic (default) or oauth. AppFolio ends Database API Basic Auth on 2027-03-01. */
+  auth: DbAuth;
+  /** Required with oauth: sent as X-AppFolio-Database-ID. */
+  databaseId?: string;
 }
 
 export interface Config {
@@ -76,9 +82,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     ["APPFOLIO_DEVELOPER_ID", "APPFOLIO_DB_CLIENT_ID", "APPFOLIO_DB_CLIENT_SECRET"],
     "Database API"
   );
-  const database: AppFolioDatabaseConfig | undefined = dbVars
-    ? { developerId: dbVars[0], clientId: dbVars[1], clientSecret: dbVars[2] }
-    : undefined;
+  // Checked whether or not the Database API is configured, so a typo never passes silently.
+  const authValue = (env.APPFOLIO_DB_AUTH ?? "").trim().toLowerCase();
+  if (authValue !== "" && authValue !== "basic" && authValue !== "oauth") {
+    throw new ConfigError(`APPFOLIO_DB_AUTH must be "basic" or "oauth", got "${env.APPFOLIO_DB_AUTH}"`);
+  }
+  let database: AppFolioDatabaseConfig | undefined;
+  if (dbVars) {
+    const auth: DbAuth = authValue === "oauth" ? "oauth" : "basic";
+    const databaseId = env.APPFOLIO_DATABASE_ID?.trim() || undefined;
+    if (auth === "oauth" && !databaseId) {
+      throw new ConfigError("APPFOLIO_DB_AUTH=oauth requires APPFOLIO_DATABASE_ID");
+    }
+    database = { developerId: dbVars[0], clientId: dbVars[1], clientSecret: dbVars[2], auth, databaseId };
+  }
 
   const writesEnabled = env.APPFOLIO_ENABLE_WRITES === "true";
   const destructiveEnabled = env.APPFOLIO_ENABLE_DESTRUCTIVE === "true";

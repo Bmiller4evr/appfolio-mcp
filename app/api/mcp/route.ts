@@ -26,6 +26,8 @@ const dbHttp = config.database
       username: config.database.clientId,
       password: config.database.clientSecret,
       developerId: config.database.developerId,
+      auth: config.database.auth,
+      databaseId: config.database.databaseId,
     })
   : undefined;
 

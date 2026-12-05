@@ -74,4 +74,30 @@ describe("loadConfig", () => {
     expect(config.writesEnabled).toBe(true);
     expect(config.destructiveEnabled).toBe(true);
   });
+
+  describe("Database API auth", () => {
+    const DB = { ...BASE_ENV, APPFOLIO_DEVELOPER_ID: "d", APPFOLIO_DB_CLIENT_ID: "c", APPFOLIO_DB_CLIENT_SECRET: "s" };
+
+    it("defaults to basic", () => {
+      expect(loadConfig(DB).database?.auth).toBe("basic");
+    });
+
+    it("accepts oauth with a database id, trimming and ignoring case", () => {
+      const config = loadConfig({ ...DB, APPFOLIO_DB_AUTH: " OAuth ", APPFOLIO_DATABASE_ID: " db-1 " });
+      expect(config.database?.auth).toBe("oauth");
+      expect(config.database?.databaseId).toBe("db-1");
+    });
+
+    it("refuses oauth without a database id", () => {
+      expect(() => loadConfig({ ...DB, APPFOLIO_DB_AUTH: "oauth" })).toThrow(/APPFOLIO_DATABASE_ID/);
+    });
+
+    it("refuses an unrecognised auth value instead of silently using basic", () => {
+      expect(() => loadConfig({ ...DB, APPFOLIO_DB_AUTH: "bearer" })).toThrow(ConfigError);
+    });
+
+    it("refuses an unrecognised auth value even without Database API credentials", () => {
+      expect(() => loadConfig({ ...BASE_ENV, APPFOLIO_DB_AUTH: "bearer" })).toThrow(ConfigError);
+    });
+  });
 });
