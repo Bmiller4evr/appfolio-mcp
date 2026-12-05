@@ -12,6 +12,10 @@ export interface AppFolioDatabaseConfig {
   developerId: string;
   clientId: string;
   clientSecret: string;
+  /** basic (default) or oauth. AppFolio ends Database API Basic Auth on 2027-03-01. */
+  auth: "basic" | "oauth";
+  /** Required with oauth: sent as X-AppFolio-Database-ID. */
+  databaseId?: string;
 }
 
 export interface Config {
@@ -76,9 +80,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     ["APPFOLIO_DEVELOPER_ID", "APPFOLIO_DB_CLIENT_ID", "APPFOLIO_DB_CLIENT_SECRET"],
     "Database API"
   );
-  const database: AppFolioDatabaseConfig | undefined = dbVars
-    ? { developerId: dbVars[0], clientId: dbVars[1], clientSecret: dbVars[2] }
-    : undefined;
+  let database: AppFolioDatabaseConfig | undefined;
+  if (dbVars) {
+    const authValue = (env.APPFOLIO_DB_AUTH ?? "").trim().toLowerCase();
+    if (authValue !== "" && authValue !== "basic" && authValue !== "oauth") {
+      throw new ConfigError(`APPFOLIO_DB_AUTH must be "basic" or "oauth", got "${env.APPFOLIO_DB_AUTH}"`);
+    }
+    const auth = authValue === "oauth" ? "oauth" : "basic";
+    const databaseId = env.APPFOLIO_DATABASE_ID?.trim() || undefined;
+    if (auth === "oauth" && !databaseId) {
+      throw new ConfigError("APPFOLIO_DB_AUTH=oauth requires APPFOLIO_DATABASE_ID");
+    }
+    database = { developerId: dbVars[0], clientId: dbVars[1], clientSecret: dbVars[2], auth, databaseId };
+  }
 
   const writesEnabled = env.APPFOLIO_ENABLE_WRITES === "true";
   const destructiveEnabled = env.APPFOLIO_ENABLE_DESTRUCTIVE === "true";

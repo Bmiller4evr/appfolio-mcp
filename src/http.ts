@@ -25,6 +25,17 @@ export class AppFolioHttpError extends Error {
   }
 }
 
+export class AppFolioTokenError extends AppFolioHttpError {
+  constructor(status: number, body: string) {
+    super(status, `OAuth token request failed: ${body}`);
+    this.name = "AppFolioTokenError";
+  }
+}
+
+/** AppFolio's verified token lifetime; used when a response omits or garbles expires_in. */
+const DEFAULT_TOKEN_SECONDS = 300;
+const REQUEST_TIMEOUT_MS = 30_000;
+
 export const APPFOLIO_TOKEN_URL = "https://api.appfolio.com/oauth/token";
 
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
@@ -49,6 +60,9 @@ export class AppFolioHttpClient {
     this.tokenUrl = opts.tokenUrl ?? APPFOLIO_TOKEN_URL;
     this.developerId = opts.developerId;
     this.databaseId = opts.databaseId;
+    if (this.auth === "oauth" && !this.databaseId) {
+      throw new Error("AppFolio OAuth needs a databaseId (X-AppFolio-Database-ID)");
+    }
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.maxRetries = opts.maxRetries ?? 3;
     this.retryDelayMs = opts.retryDelayMs ?? 250;
@@ -63,8 +77,17 @@ export class AppFolioHttpClient {
     return `Bearer ${await this.pendingToken}`;
   }
 
+  /** Runs one HTTP call, retrying 429 and 5xx with exponential backoff. */
+  private async fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
+    for (let attempt = 0; ; attempt++) {
+      const response = await this.fetchImpl(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+      if (response.ok || !RETRYABLE_STATUSES.has(response.status) || attempt >= this.maxRetries) return response;
+      await new Promise((resolve) => setTimeout(resolve, this.retryDelayMs * 2 ** attempt));
+    }
+  }
+
   private async fetchToken(): Promise<string> {
-    const response = await this.fetchImpl(this.tokenUrl, {
+    const response = await this.fetchWithRetry(this.tokenUrl, {
       method: "POST",
       headers: {
         Authorization: this.authHeader,
@@ -73,11 +96,22 @@ export class AppFolioHttpClient {
       },
       body: "grant_type=client_credentials",
     });
-    if (!response.ok) throw new AppFolioHttpError(response.status, await response.text());
-    const body = (await response.json()) as { access_token?: string; expires_in?: number };
-    if (!body.access_token) throw new AppFolioHttpError(response.status, "OAuth token response had no access_token");
-    const lifetime = typeof body.expires_in === "number" ? body.expires_in : 3600;
-    this.token = { value: body.access_token, until: Date.now() + Math.max(lifetime - 60, 30) * 1000 };
+    const text = await response.text();
+    if (!response.ok) throw new AppFolioTokenError(response.status, text);
+    let body: { access_token?: unknown; expires_in?: unknown };
+    try {
+      body = JSON.parse(text);
+    } catch {
+      throw new AppFolioTokenError(response.status, `response was not JSON: ${text.slice(0, 200)}`);
+    }
+    if (typeof body.access_token !== "string" || !body.access_token) {
+      throw new AppFolioTokenError(response.status, "response had no access_token");
+    }
+    const parsed = Number(body.expires_in);
+    const lifetime = Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_TOKEN_SECONDS;
+    // Refresh a minute early, or halfway through a very short lifetime.
+    const margin = Math.min(60, lifetime / 2);
+    this.token = { value: body.access_token, until: Date.now() + (lifetime - margin) * 1000 };
     return body.access_token;
   }
 
@@ -96,29 +130,28 @@ export class AppFolioHttpClient {
       "content-type": "application/json",
     };
     if (this.developerId) headers["X-AppFolio-Developer-ID"] = this.developerId;
-    if (this.databaseId) headers["X-AppFolio-Database-ID"] = this.databaseId;
+    if (this.auth === "oauth" && this.databaseId) headers["X-AppFolio-Database-ID"] = this.databaseId;
 
-    let attempt = 0;
-    for (;;) {
-      const response = await this.fetchImpl(url.toString(), {
+    const send = () =>
+      this.fetchWithRetry(url.toString(), {
         method,
         headers,
         body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       });
 
-      if (response.ok) {
-        if (response.status === 204) return undefined;
-        return response.json();
-      }
-
-      const shouldRetry = RETRYABLE_STATUSES.has(response.status) && attempt < this.maxRetries;
-      if (!shouldRetry) {
-        const body = await response.text();
-        throw new AppFolioHttpError(response.status, body);
-      }
-
-      attempt++;
-      await new Promise((resolve) => setTimeout(resolve, this.retryDelayMs * 2 ** (attempt - 1)));
+    let response = await send();
+    // A 401 with a cached token means AppFolio no longer honours it (revoked, rotated, clock skew):
+    // fetch a fresh token and try once more. Safe for writes, since a 401 was never processed.
+    if (response.status === 401 && this.auth === "oauth") {
+      this.token = null;
+      headers.Authorization = await this.authorization();
+      response = await send();
     }
+
+    if (response.ok) {
+      if (response.status === 204) return undefined;
+      return response.json();
+    }
+    throw new AppFolioHttpError(response.status, await response.text());
   }
 }
