@@ -27,6 +27,7 @@ const dbHttp = config.database
       password: config.database.clientSecret,
       developerId: config.database.developerId,
       auth: /^oauth$/i.test(process.env.APPFOLIO_DB_AUTH ?? "") ? "oauth" : "basic",
+      databaseId: process.env.APPFOLIO_DATABASE_ID || undefined,
     })
   : undefined;
 

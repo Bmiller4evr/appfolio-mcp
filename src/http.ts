@@ -11,6 +11,8 @@ export interface AppFolioHttpClientOptions {
    */
   auth?: "basic" | "oauth";
   tokenUrl?: string;
+  /** OAuth calls must name the database: the UUID Developer Space shows on the credential's page. */
+  databaseId?: string;
   fetchImpl?: typeof fetch;
   maxRetries?: number;
   retryDelayMs?: number;
@@ -35,6 +37,7 @@ export class AppFolioHttpClient {
   private token: { value: string; until: number } | null = null;
   private pendingToken: Promise<string> | null = null;
   private developerId?: string;
+  private databaseId?: string;
   private fetchImpl: typeof fetch;
   private maxRetries: number;
   private retryDelayMs: number;
@@ -45,6 +48,7 @@ export class AppFolioHttpClient {
     this.auth = opts.auth ?? "basic";
     this.tokenUrl = opts.tokenUrl ?? APPFOLIO_TOKEN_URL;
     this.developerId = opts.developerId;
+    this.databaseId = opts.databaseId;
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.maxRetries = opts.maxRetries ?? 3;
     this.retryDelayMs = opts.retryDelayMs ?? 250;
@@ -92,6 +96,7 @@ export class AppFolioHttpClient {
       "content-type": "application/json",
     };
     if (this.developerId) headers["X-AppFolio-Developer-ID"] = this.developerId;
+    if (this.databaseId) headers["X-AppFolio-Database-ID"] = this.databaseId;
 
     let attempt = 0;
     for (;;) {

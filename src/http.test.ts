@@ -40,6 +40,7 @@ describe("AppFolioHttpClient", () => {
       username: "client-id",
       password: "client-secret",
       developerId: "dev-123",
+      databaseId: "db-456",
       auth: "oauth",
       fetchImpl,
     });
@@ -58,6 +59,7 @@ describe("AppFolioHttpClient", () => {
       const headers = call[1].headers as Record<string, string>;
       expect(headers.Authorization).toBe("Bearer tok");
       expect(headers["X-AppFolio-Developer-ID"]).toBe("dev-123");
+      expect(headers["X-AppFolio-Database-ID"]).toBe("db-456");
     }
   });
 
