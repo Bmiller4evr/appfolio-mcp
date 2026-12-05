@@ -30,6 +30,37 @@ describe("AppFolioHttpClient", () => {
     expect(headers["X-AppFolio-Developer-ID"]).toBe("dev-123");
   });
 
+  it("trades an OAuth client for a bearer token once and reuses it", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: "tok", token_type: "Bearer", expires_in: 7200 }))
+      .mockImplementation(async () => jsonResponse({ ok: true }));
+    const client = new AppFolioHttpClient({
+      baseUrl: "https://api.appfolio.com/api/v0",
+      username: "client-id",
+      password: "client-secret",
+      developerId: "dev-123",
+      auth: "oauth",
+      fetchImpl,
+    });
+
+    await client.request("GET", "/tenants");
+    await client.request("GET", "/units");
+
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    const [tokenUrl, tokenInit] = fetchImpl.mock.calls[0];
+    expect(tokenUrl).toBe("https://api.appfolio.com/oauth/token");
+    expect(tokenInit.body).toBe("grant_type=client_credentials");
+    expect((tokenInit.headers as Record<string, string>).Authorization).toBe(
+      `Basic ${Buffer.from("client-id:client-secret").toString("base64")}`
+    );
+    for (const call of fetchImpl.mock.calls.slice(1)) {
+      const headers = call[1].headers as Record<string, string>;
+      expect(headers.Authorization).toBe("Bearer tok");
+      expect(headers["X-AppFolio-Developer-ID"]).toBe("dev-123");
+    }
+  });
+
   it("appends query params", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ ok: true }));
     const client = new AppFolioHttpClient({
