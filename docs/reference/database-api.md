@@ -1,12 +1,16 @@
 # AppFolio Database API Reference
 
-Source: `database_api_March_1_2026.html`
+Source: Developer Space `GET /api/api_docs?api_type=database` (signed in as PPM, read 2026-12-26). Previous source: `database_api_March_1_2026.html`.
+
+Gone from the 12/26 spec as served to PPM: `GET /mailing_letter`, `PATCH /mailing_letter/bulk_update`, `PATCH /mailing_letter/{mailingLetterId}`, `POST /bank_adjustments/bulk`, `POST /bank_statements/bulk`, `POST /prepayments/bulk`, `POST /security_deposits/bulk`, `POST /tenants/bulk`. `GET /mailing_letter` now returns 404 on PPM's credentials (checked 12/26), so these are treated as removed; the bulk POSTs were not probed (they write). `src/database/operations.generated.ts` (parameters and bodies) was regenerated from the same 12/26 spec: `npm run generate:catalog -- <spec.json> src/database/operations.generated.ts /tmp/database-api.md` now reads the JSON directly. Pass a scratch docs path as shown: the default docs path is this file, and the generator would overwrite its hand-written sections. Existing operations also gained parameters, for example `filters[WorkOrderStatus]` on `GET /work_orders`, `filters[LeadId]` on `GET /rental_applications`, and `WorkOrderStatus`, `CustomFields` and `PurchaseOrderIds` on `PATCH /work_orders/{workOrderId}`.
+
+Webhooks (Developer Space "Webhooks Overview", 12/26): self-serve by a Developer Admin (Admin, Webhooks card; PPM has `has_access_to_webhooks: true`). Topics: bills, charges, connected_databases, delinquent_charges, gl_accounts, gl_details, inventories, journal_entries, leads, leases, owners, owner_groups, pending_charge_batches, properties, property_groups, recurring_charges, rental_applications, tenants, units, vendors, work_orders. Payload: client_id, event_id, topic, resource_id, event_type, event_timestamp, message_sent_at, database_id; signed with a detached JWS in `X-JWS-Signature` (keys at `https://api.appfolio.com/.well-known/jwks.json`); duplicates possible; the URL must be HTTPS on a domain the company owns.
 
 Base URL: `https://api.appfolio.com/api/v0`
 
-Total operations: 151
+Total operations: 170
 
-Tags: 48
+Tags: 47
 
 The Class column is a simple lightweight classification for readability only: READ for GET, DESTRUCTIVE for DELETE or any operation whose id/path matches "bulk", WRITE for everything else. It is not the role-scoping used elsewhere in this project.
 
@@ -31,27 +35,17 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 | GET | `/bank_accounts` | `getBankAccounts` | List All Bank Accounts | READ |
 | POST | `/bank_accounts/bulk` | `bulkCreateBankAccounts` | Bulk Create Bank Accounts | DESTRUCTIVE |
 
-## Bank Adjustments
-
-| Method | Path | Operation ID | Summary | Class |
-|---|---|---|---|---|
-| POST | `/bank_adjustments/bulk` | `bulkBankAdjustments` | Bulk Create Bank Adjustments | DESTRUCTIVE |
-
-## Bank Statements
-
-| Method | Path | Operation ID | Summary | Class |
-|---|---|---|---|---|
-| POST | `/bank_statements/bulk` | `bulkCreateBankStatements` | Bulk Create Bank Statements | DESTRUCTIVE |
-
 ## Bills
 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/bills` | `getBills` | List All Bills | READ |
 | POST | `/bills` | `createBill` | Create Bill | WRITE |
-| PATCH | `/bills/{billId}` | `updateBill` | Update Bill | WRITE |
-| POST | `/bills/{BillId}/attachments` | `createBillAttachment` | Create Bill Attachment | WRITE |
+| GET | `/bills/attachments` | `listBillAttachments` | List All Bill Attachments | READ |
 | POST | `/bills/bulk` | `bulkCreateBill` | Bulk Create Bills | DESTRUCTIVE |
+| POST | `/bills/bulk/async` | `bulkCreateBillAsync` | Bulk Create Bills (Async) | DESTRUCTIVE |
+| POST | `/bills/{BillId}/attachments` | `createBillAttachment` | Create Bill Attachment | WRITE |
+| PATCH | `/bills/{billId}` | `updateBill` | Update Bill | WRITE |
 
 ## Charges
 
@@ -59,8 +53,9 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 |---|---|---|---|---|
 | GET | `/charges` | `getCharges` | List All Charges | READ |
 | POST | `/charges` | `createCharge` | Create Charges | WRITE |
-| POST | `/charges/{ChargeId}/attachments` | `createChargeAttachment` | Create Charge Attachment | WRITE |
 | POST | `/charges/bulk` | `bulkCreateCharge` | Bulk Create Charges | DESTRUCTIVE |
+| POST | `/charges/bulk/async` | `bulkCreateChargeAsync` | Bulk Create Charges (Async) | DESTRUCTIVE |
+| POST | `/charges/{ChargeId}/attachments` | `createChargeAttachment` | Create Charge Attachment | WRITE |
 
 ## Community Association Bank Balances
 
@@ -109,7 +104,7 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/ca/violations` | `getCaViolations` | List All Community Association Violations | READ |
-| POST | `/ca/violations` | `createCaViolation` | Create Community Association Violations  | WRITE |
+| POST | `/ca/violations` | `createCaViolation` | Create Community Association Violations | WRITE |
 | PATCH | `/ca/violations/{violationId}` | `updateCaViolation` | Update Community Association Violations | WRITE |
 | POST | `/ca/violations/{violationId}/attachments` | `createCaViolationAttachment` | Create Community Association Violations Attachment | WRITE |
 
@@ -124,6 +119,8 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/corporate_entities` | `getCorporateEntities` | List All Corporate Entities | READ |
+| GET | `/corporate_entities/attachments` | `listCorporateEntityAttachments` | List All Corporate Entity Attachments | READ |
+| POST | `/corporate_entities/{CorporateEntityId}/attachments` | `createCorporateEntityAttachment` | Create Corporate Entity Attachment | WRITE |
 
 ## Corporate General Ledger Accounts
 
@@ -143,6 +140,13 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 |---|---|---|---|---|
 | GET | `/delinquent_charges` | `getDelinquentCharges` | List All Delinquent Charges | READ |
 
+## Folders
+
+| Method | Path | Operation ID | Summary | Class |
+|---|---|---|---|---|
+| GET | `/folders` | `getfolders` | List All Folders | READ |
+| POST | `/folders/bulk` | `bulkCreateFolders` | Bulk Create Folders | DESTRUCTIVE |
+
 ## General Ledger Accounts
 
 | Method | Path | Operation ID | Summary | Class |
@@ -161,16 +165,29 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | POST | `/inspections` | `createInspection` | Create Inspection | WRITE |
+| POST | `/inspections/bulk` | `bulkCreateInspections` | Bulk Create Inspections | DESTRUCTIVE |
 | DELETE | `/inspections/{InspectionId}` | `deleteInspection` | Delete Inspection | DESTRUCTIVE |
 | PATCH | `/inspections/{InspectionId}` | `updateInspection` | Update Inspection | WRITE |
 | POST | `/inspections/{InspectionId}/attachments` | `createInspectionAttachment` | Create Inspection Attachment | WRITE |
-| POST | `/inspections/bulk` | `bulkCreateInspections` | Bulk Create Inspections | DESTRUCTIVE |
+
+## Inventories
+
+| Method | Path | Operation ID | Summary | Class |
+|---|---|---|---|---|
+| GET | `/inventories` | `getInventories` | List All Inventories | READ |
+| POST | `/inventories` | `createInventory` | Create Inventory | WRITE |
+| POST | `/inventories/bulk` | `bulkCreateInventories` | Bulk Create Inventories | DESTRUCTIVE |
+| DELETE | `/inventories/{Id}` | `deleteInventory` | Delete Inventory | DESTRUCTIVE |
+| PATCH | `/inventories/{Id}` | `updateInventory` | Update Inventory | WRITE |
 
 ## Inventory Locations
 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/inventory_locations` | `getInventoryLocations` | List All Inventory Locations | READ |
+| POST | `/inventory_locations` | `createInventoryLocation` | Create an Inventory Location | WRITE |
+| POST | `/inventory_locations/bulk` | `bulkCreateInventoryLocations` | Bulk Create Inventory Locations | DESTRUCTIVE |
+| PATCH | `/inventory_locations/{Id}` | `updateInventoryLocation` | Update Inventory Location | WRITE |
 
 ## Jobs
 
@@ -184,9 +201,9 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 |---|---|---|---|---|
 | GET | `/journal_entries` | `getJournalEntries` | List All Journal Entries | READ |
 | POST | `/journal_entries` | `createJournalEntry` | Create Journal Entries | WRITE |
+| POST | `/journal_entries/bulk` | `bulkCreateJournalEntries` | Bulk Create Journal Entries | DESTRUCTIVE |
 | PATCH | `/journal_entries/{JournalEntryId}` | `updateJournalEntry` | Update Journal Entries | WRITE |
 | POST | `/journal_entries/{JournalEntryId}/attachments` | `createJournalEntryAttachment` | Create Journal Entry Attachment | WRITE |
-| POST | `/journal_entries/bulk` | `bulkCreateJournalEntries` | Bulk Create Journal Entries | DESTRUCTIVE |
 
 ## Late Fee Policies
 
@@ -201,10 +218,10 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 |---|---|---|---|---|
 | GET | `/leads` | `getLeads` | List All Leads | READ |
 | POST | `/leads` | `createLead` | Create Leads | WRITE |
+| GET | `/leads/notes` | `getLeadsNotes` | List All Leads Notes | READ |
 | POST | `/leads/{GuestCardId}/notes` | `createLeadNote` | Create Lead Note | WRITE |
 | PATCH | `/leads/{GuestCardId}/notes/{Id}` | `updateLeadNote` | Update Lead Note | WRITE |
 | PATCH | `/leads/{leadId}` | `updateLead` | Update Lead | WRITE |
-| GET | `/leads/notes` | `getLeadsNotes` | List All Leads Notes | READ |
 
 ## Leases
 
@@ -213,6 +230,7 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 | GET | `/leases` | `getLeases` | List All Leases | READ |
 | GET | `/leases/renewal_pricings` | `getLeaseRenewalPricings` | List All Lease Renewal Pricings | READ |
 | PUT | `/leases/renewal_pricings/bulk` | `putBulkLeaseRenewalPricings` | Bulk Put Lease Renewal Pricings | DESTRUCTIVE |
+| PATCH | `/leases/{LeaseId}` | `updateLease` | Update Lease | WRITE |
 
 ## Listings
 
@@ -220,20 +238,13 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 |---|---|---|---|---|
 | GET | `/listings` | `getListings` | List All Listings | READ |
 
-## Mailing Letters
-
-| Method | Path | Operation ID | Summary | Class |
-|---|---|---|---|---|
-| GET | `/mailing_letter` | `getMailingLetters` | List Mailing Letters | READ |
-| PATCH | `/mailing_letter/{mailingLetterId}` | `updateMailingLetter` | Update Mailing Letter | WRITE |
-| PATCH | `/mailing_letter/bulk_update` | `bulkUpdateMailingLetter` | Bulk Update Mailing Letters | DESTRUCTIVE |
-
 ## Occupancies
 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
-| POST | `/occupancies/{OccupancyId}/attachments` | `createOccupancyAttachment` | Create Occupancy Attachment | WRITE |
+| GET | `/occupancies/attachments` | `listOccupancyAttachments` | List All Occupancy Attachments | READ |
 | GET | `/occupancies/documents` | `getOccupancyDocuments` | List All Occupancies Documents | READ |
+| POST | `/occupancies/{OccupancyId}/attachments` | `createOccupancyAttachment` | Create Occupancy Attachment | WRITE |
 
 ## Owner Groups
 
@@ -249,14 +260,14 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 |---|---|---|---|---|
 | GET | `/owners` | `getOwners` | List All Owners | READ |
 | POST | `/owners` | `createOwner` | Create Owner | WRITE |
-| GET | `/owners/{ownerId}` | `getOwner` | Fetch an Owner by ID | READ |
-| PATCH | `/owners/{ownerId}` | `updateOwner` | Update Owner | WRITE |
-| POST | `/owners/{OwnerId}/attachments` | `createOwnerAttachment` | Create Owner Attachment | WRITE |
-| POST | `/owners/{OwnerId}/notes` | `createOwnerNote` | Create Owner Note | WRITE |
-| PATCH | `/owners/{OwnerId}/notes/{Id}` | `updateOwnerNote` | Update Owner Note | WRITE |
 | GET | `/owners/attachments` | `listOwnerAttachments` | List All Owner Attachments | READ |
 | POST | `/owners/bulk` | `bulkCreateOwners` | Bulk Create Owners | DESTRUCTIVE |
 | GET | `/owners/notes` | `getOwnersNotes` | List All Owners Notes | READ |
+| POST | `/owners/{OwnerId}/attachments` | `createOwnerAttachment` | Create Owner Attachment | WRITE |
+| POST | `/owners/{OwnerId}/notes` | `createOwnerNote` | Create Owner Note | WRITE |
+| PATCH | `/owners/{OwnerId}/notes/{Id}` | `updateOwnerNote` | Update Owner Note | WRITE |
+| GET | `/owners/{ownerId}` | `getOwner` | Fetch an Owner by ID | READ |
+| PATCH | `/owners/{ownerId}` | `updateOwner` | Update Owner | WRITE |
 
 ## Payables
 
@@ -271,18 +282,17 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 | GET | `/portfolios` | `getPortfolios` | List All Portfolios | READ |
 | PATCH | `/portfolios/{portfolioId}` | `updatePortfolio` | Update a Portfolio | WRITE |
 
-## Prepayments
-
-| Method | Path | Operation ID | Summary | Class |
-|---|---|---|---|---|
-| POST | `/prepayments/bulk` | `bulkCreatePrepayments` | Bulk Create Prepayments | DESTRUCTIVE |
-
 ## Properties
 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/properties` | `getProperties` | List All Properties | READ |
-| PATCH | `/properties/{propertyId}` | `updateProperty` | Update Property | WRITE |
+| PUT | `/properties/amenity_pricings/bulk` | `bulkUpdateAmenityPricings` | Bulk Update Amenity Pricings | DESTRUCTIVE |
+| GET | `/properties/attachments` | `listPropertyAttachments` | List All Property Attachments | READ |
+| POST | `/properties/bulk` | `bulkCreateProperties` | Bulk Create Properties | DESTRUCTIVE |
+| GET | `/properties/marketing_photos` | `getPropertiesMarketingPhotos` | List All Properties Marketing Photos | READ |
+| GET | `/properties/notes` | `getPropertiesNotes` | List All Properties Notes | READ |
+| GET | `/properties/photos` | `getPropertiesPhotos` | List All Properties Photos | READ |
 | POST | `/properties/{PropertyId}/attachments` | `createPropertyAttachment` | Create Property Attachment | WRITE |
 | POST | `/properties/{PropertyId}/marketing_photos` | `createPropertyMarketingPhoto` | Create Property Marketing Photo | WRITE |
 | DELETE | `/properties/{PropertyId}/marketing_photos/{MarketingPhotoId}` | `deletePropertyMarketingPhoto` | Delete Property Marketing Photo | DESTRUCTIVE |
@@ -292,11 +302,7 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 | POST | `/properties/{PropertyId}/photos` | `createPropertyPhoto` | Create Property Photo | WRITE |
 | DELETE | `/properties/{PropertyId}/photos/{PhotoId}` | `deletePropertyPhoto` | Delete Property Photo | DESTRUCTIVE |
 | PATCH | `/properties/{PropertyId}/photos/{PhotoId}` | `updatepropertyPhoto` | Update Property Photo | WRITE |
-| GET | `/properties/attachments` | `listPropertyAttachments` | List All Property Attachments | READ |
-| POST | `/properties/bulk` | `bulkCreateProperties` | Bulk Create Properties | DESTRUCTIVE |
-| GET | `/properties/marketing_photos` | `getPropertiesMarketingPhotos` | List All Properties Marketing Photos | READ |
-| GET | `/properties/notes` | `getPropertiesNotes` | List All Properties Notes | READ |
-| GET | `/properties/photos` | `getPropertiesPhotos` | List All Properties Photos | READ |
+| PATCH | `/properties/{propertyId}` | `updateProperty` | Update Property | WRITE |
 
 ## Property Groups
 
@@ -305,30 +311,39 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 | GET | `/property_groups` | `getPropertyGroups` | List All Property Groups | READ |
 | PATCH | `/property_groups/{propertyGroupId}` | `updatePropertyGroup` | Update a Property Group | WRITE |
 
+## Purchase Orders
+
+| Method | Path | Operation ID | Summary | Class |
+|---|---|---|---|---|
+| GET | `/purchase_orders` | `getPurchaseOrders` | List All Purchase Orders | READ |
+| POST | `/purchase_orders` | `createPurchaseOrder` | Create Purchase Order | WRITE |
+| PATCH | `/purchase_orders/{purchaseOrderId}` | `updatePurchaseOrder` | Update Purchase Order | WRITE |
+
 ## Recurring Charges
 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/recurring_charges` | `getRecurringCharges` | List All Recurring Charges | READ |
 | POST | `/recurring_charges` | `createRecurringCharges` | Create Recurring Charges | WRITE |
+| POST | `/recurring_charges/bulk` | `bulkCreateRecurringCharges` | Bulk Create Recurring Charges | DESTRUCTIVE |
 | PATCH | `/recurring_charges/{recurringChargeId}` | `updateRecurringCharge` | Update Recurring Charges | WRITE |
+
+## Rental Application Statuses
+
+| Method | Path | Operation ID | Summary | Class |
+|---|---|---|---|---|
+| GET | `/rental_application_statuses` | `getRentalApplicationStatuses` | List All Rental Application Statuses | READ |
 
 ## Rental Applications
 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/rental_applications` | `getRentalApplications` | List All Rental Applications | READ |
-| PATCH | `/rental_applications/{rentalApplicationId}` | `updateRentalApplication` | Update Rental Application | WRITE |
+| GET | `/rental_applications/notes` | `getRentalApplicationsNotes` | List All Rental Applications Notes | READ |
 | POST | `/rental_applications/{RentalApplicationId}/attachments` | `createRentalApplicationAttachment` | Create Rental Application Attachment | WRITE |
 | POST | `/rental_applications/{RentalApplicationId}/notes` | `createRentalApplicationNote` | Create Rental Application Note | WRITE |
 | PATCH | `/rental_applications/{RentalApplicationId}/notes/{Id}` | `updateRentalApplicationNote` | Update Rental Application Note | WRITE |
-| GET | `/rental_applications/notes` | `getRentalApplicationsNotes` | List All Rental Applications Notes | READ |
-
-## Security Deposits
-
-| Method | Path | Operation ID | Summary | Class |
-|---|---|---|---|---|
-| POST | `/security_deposits/bulk` | `bulkCreateSecurityDeposits` | Bulk Create Security Deposits | DESTRUCTIVE |
+| PATCH | `/rental_applications/{rentalApplicationId}` | `updateRentalApplication` | Update Rental Application | WRITE |
 
 ## Showings
 
@@ -349,27 +364,34 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/tenants` | `getTenants` | List All Tenants | READ |
-| PATCH | `/tenants/{tenantId}` | `updateTenant` | Update Tenant | WRITE |
+| PATCH | `/tenants/bulk` | `bulkUpdateTenants` | Bulk Update Tenants | DESTRUCTIVE |
+| GET | `/tenants/notes` | `getTenantsNotes` | List All Tenants Notes | READ |
 | POST | `/tenants/{TenantId}/notes` | `createTenantNote` | Create Tenant Note | WRITE |
 | PATCH | `/tenants/{TenantId}/notes/{Id}` | `updateTenantNote` | Update Tenant Note | WRITE |
-| PATCH | `/tenants/bulk` | `bulkUpdateTenants` | Bulk Update Tenants | DESTRUCTIVE |
-| POST | `/tenants/bulk` | `bulkCreateTenants` | Bulk Create Tenants | DESTRUCTIVE |
-| GET | `/tenants/notes` | `getTenantsNotes` | List All Tenants Notes | READ |
+| PATCH | `/tenants/{tenantId}` | `updateTenant` | Update Tenant | WRITE |
 
 ## Unit Types
 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/unit_types` | `getUnitTypes` | List All Unit Types | READ |
-| PATCH | `/unit_types/{unitTypeId}` | `updateUnitType` | Update Unit Type | WRITE |
 | POST | `/unit_types/bulk` | `bulkCreateUnitTypes` | Bulk Create Unit Types | DESTRUCTIVE |
+| GET | `/unit_types/marketing_photos` | `getUnitTypesMarketingPhotos` | List All Unit Types Marketing Photos | READ |
+| GET | `/unit_types/photos` | `getUnitTypesPhotos` | List All Unit Types Photos | READ |
+| PATCH | `/unit_types/{unitTypeId}` | `updateUnitType` | Update Unit Type | WRITE |
 
 ## Units
 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/units` | `getUnits` | List All Units | READ |
-| PATCH | `/units/{unitId}` | `updateUnit` | Update Unit | WRITE |
+| GET | `/units/attachments` | `listUnitAttachments` | List All Unit Attachments | READ |
+| PATCH | `/units/bulk` | `bulkUpdateUnits` | Bulk Update Units | DESTRUCTIVE |
+| POST | `/units/bulk` | `bulkCreateUnits` | Bulk Create Units | DESTRUCTIVE |
+| GET | `/units/notes` | `getUnitsNotes` | List All Units Notes | READ |
+| GET | `/units/photos` | `getUnitsPhotos` | List All Units Photos | READ |
+| PUT | `/units/pricing_matrices/bulk` | `putBulkUnitPricingMatrix` | Bulk Put Unit Pricing Matrix | DESTRUCTIVE |
+| PUT | `/units/pricing_matrices/bulk/async` | `putBulkUnitPricingMatrixAsync` | Bulk Put Unit Pricing Matrix (Async) | DESTRUCTIVE |
 | POST | `/units/{UnitId}/attachments` | `createUnitAttachment` | Create Unit Attachment | WRITE |
 | POST | `/units/{UnitId}/notes` | `createUnitNote` | Create Unit Note | WRITE |
 | PATCH | `/units/{UnitId}/notes/{Id}` | `updateUnitNote` | Update Unit Note | WRITE |
@@ -377,12 +399,7 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 | DELETE | `/units/{UnitId}/photos/{PhotoId}` | `deleteUnitPhoto` | Delete Unit Photo | DESTRUCTIVE |
 | PATCH | `/units/{UnitId}/photos/{PhotoId}` | `updateUnitPhoto` | Update Unit Photo | WRITE |
 | PUT | `/units/{UnitId}/pricing_matrices` | `putUnitPricingMatrix` | Put Unit Pricing Matrix | WRITE |
-| GET | `/units/attachments` | `listUnitAttachments` | List All Unit Attachments | READ |
-| POST | `/units/bulk` | `bulkCreateUnits` | Bulk Create Units | DESTRUCTIVE |
-| GET | `/units/notes` | `getUnitsNotes` | List All Units Notes | READ |
-| GET | `/units/photos` | `getUnitsPhotos` | List All Units Photos | READ |
-| PUT | `/units/pricing_matrices/bulk` | `putBulkUnitPricingMatrix` | Bulk Put Unit Pricing Matrix | DESTRUCTIVE |
-| PUT | `/units/pricing_matrices/bulk/async` | `putBulkUnitPricingMatrixAsync` | Bulk Put Unit Pricing Matrix (Async) | DESTRUCTIVE |
+| PATCH | `/units/{unitId}` | `updateUnit` | Update Unit | WRITE |
 
 ## Users
 
@@ -396,11 +413,11 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 |---|---|---|---|---|
 | GET | `/vendors` | `getVendors` | List All Vendors | READ |
 | POST | `/vendors` | `createVendor` | Create Vendor | WRITE |
-| PATCH | `/vendors/{vendorId}` | `updateVendor` | Update Vendor | WRITE |
-| POST | `/vendors/{VendorId}/notes` | `createVendorNote` | Create Vendor Note | WRITE |
-| PATCH | `/vendors/{VendorId}/notes/{Id}` | `updateVendorNote` | Update Vendor Note | WRITE |
 | POST | `/vendors/bulk` | `bulkCreateVendors` | Bulk Create Vendors | DESTRUCTIVE |
 | GET | `/vendors/notes` | `getVendorsNotes` | List All Vendors Notes | READ |
+| POST | `/vendors/{VendorId}/notes` | `createVendorNote` | Create Vendor Note | WRITE |
+| PATCH | `/vendors/{VendorId}/notes/{Id}` | `updateVendorNote` | Update Vendor Note | WRITE |
+| PATCH | `/vendors/{vendorId}` | `updateVendor` | Update Vendor | WRITE |
 
 ## Work Orders
 
@@ -408,9 +425,10 @@ To write to a specific record known only by its Reports API id: `call_endpoint` 
 |---|---|---|---|---|
 | GET | `/work_orders` | `getWorkOrders` | List All Work Orders | READ |
 | POST | `/work_orders` | `createWorkOrder` | Create Work Orders | WRITE |
-| PATCH | `/work_orders/{workOrderId}` | `updateWorkOrder` | Update Work Order | WRITE |
+| GET | `/work_orders/attachments` | `listWorkOrderAttachments` | List All Work Order Attachments | READ |
+| GET | `/work_orders/notes` | `getWorkOrdersNotes` | List All Work Order Notes | READ |
 | POST | `/work_orders/{WorkOrderId}/attachments` | `createWorkOrderAttachment` | Create Work Order Attachment | WRITE |
 | DELETE | `/work_orders/{WorkOrderId}/attachments/{AttachmentId}` | `deleteWorkOrderAttachment` | Delete Work Order Attachment | DESTRUCTIVE |
 | POST | `/work_orders/{WorkOrderId}/notes` | `createWorkOrderNote` | Create Work Order Note | WRITE |
 | PATCH | `/work_orders/{WorkOrderId}/notes/{Id}` | `updateWorkOrderNote` | Update Work Order Note | WRITE |
-| GET | `/work_orders/attachments` | `listWorkOrderAttachments` | List All Work Order Attachments | READ |
+| PATCH | `/work_orders/{workOrderId}` | `updateWorkOrder` | Update Work Order | WRITE |

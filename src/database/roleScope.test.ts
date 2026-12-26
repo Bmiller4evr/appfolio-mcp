@@ -69,11 +69,16 @@ describe("classifyOperation", () => {
 });
 
 describe("scopeOperations against the real generated catalog", () => {
-  it("matches the counts locked in by the design spec", () => {
+  // Counts follow the catalog regenerated from the 2026-12-26 Developer Space spec (was 151/58/77/28
+  // on the March export). Owner's writes are still exactly the allowlist; only new reads were added.
+  it("matches the counts of the current generated catalog", () => {
     const scoped = scopeOperations(DATABASE_OPERATIONS);
-    expect(scoped).toHaveLength(151);
-    expect(scoped.filter((o) => o.class === "READ")).toHaveLength(58);
-    expect(scoped.filter((o) => o.executableBy.includes("owner"))).toHaveLength(77);
-    expect(scoped.filter((o) => o.class === "DESTRUCTIVE")).toHaveLength(28);
+    expect(scoped).toHaveLength(170);
+    expect(scoped.filter((o) => o.class === "READ")).toHaveLength(67);
+    expect(scoped.filter((o) => o.executableBy.includes("owner"))).toHaveLength(86);
+    expect(scoped.filter((o) => o.class === "DESTRUCTIVE")).toHaveLength(31);
+    expect(scoped.filter((o) => o.class === "WRITE" && o.executableBy.includes("owner"))).toHaveLength(
+      OWNER_WRITE_OPERATION_IDS.size
+    );
   });
 });
