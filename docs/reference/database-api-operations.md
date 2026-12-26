@@ -1,19 +1,17 @@
 # AppFolio Database API (v0) — Operation Reference
 
-Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAPI 3.0 spec).
+Generated from `appfolio_database_api_spec_2026-12-26.json` (OpenAPI 3.0 JSON served by Developer Space at `https://developer.appfolio.com/api/api_docs?api_type=database`, read signed in 2026-12-26; replaces the `database_api_March_1_2026.html` Redocly export).
 
 **Base URL:** `https://api.appfolio.com/api/v0`
 **Auth:** HTTP Basic + `X-AppFolio-Developer-ID` header (Developer Space credentials)
 
-**Totals:** 151 operations across 48 tags — 58 READ, 65 WRITE, 5 DELETE, 23 BULK.
+**Totals:** 170 operations across 47 tags — 67 READ, 72 WRITE, 6 DELETE, 25 BULK.
 
 ## Tag index
 
 - [Bank Accounts](#bank-accounts) — 2 ops (1 mutating)
-- [Bank Adjustments](#bank-adjustments) — 1 ops (1 mutating)
-- [Bank Statements](#bank-statements) — 1 ops (1 mutating)
-- [Bills](#bills) — 5 ops (4 mutating)
-- [Charges](#charges) — 4 ops (3 mutating)
+- [Bills](#bills) — 7 ops (5 mutating)
+- [Charges](#charges) — 5 ops (4 mutating)
 - [Community Association Bank Balances](#community-association-bank-balances) — 1 ops (0 mutating)
 - [Community Association Board Members](#community-association-board-members) — 1 ops (0 mutating)
 - [Community Association Homeowner Ledgers](#community-association-homeowner-ledgers) — 1 ops (0 mutating)
@@ -23,40 +21,41 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 - [Community Association Units](#community-association-units) — 1 ops (0 mutating)
 - [Community Association Violations](#community-association-violations) — 4 ops (3 mutating)
 - [Community Associations](#community-associations) — 1 ops (0 mutating)
-- [Corporate Entities](#corporate-entities) — 1 ops (0 mutating)
+- [Corporate Entities](#corporate-entities) — 3 ops (1 mutating)
 - [Corporate General Ledger Accounts](#corporate-general-ledger-accounts) — 1 ops (1 mutating)
 - [Custom Fields](#custom-fields) — 1 ops (0 mutating)
 - [Delinquent Charges](#delinquent-charges) — 1 ops (0 mutating)
+- [Folders](#folders) — 2 ops (1 mutating)
 - [General Ledger Accounts](#general-ledger-accounts) — 2 ops (1 mutating)
 - [General Ledger Details](#general-ledger-details) — 1 ops (0 mutating)
 - [Inspections](#inspections) — 5 ops (5 mutating)
-- [Inventory Locations](#inventory-locations) — 1 ops (0 mutating)
+- [Inventories](#inventories) — 5 ops (4 mutating)
+- [Inventory Locations](#inventory-locations) — 4 ops (3 mutating)
 - [Jobs](#jobs) — 1 ops (0 mutating)
 - [Journal Entries](#journal-entries) — 5 ops (4 mutating)
 - [Late Fee Policies](#late-fee-policies) — 2 ops (1 mutating)
 - [Leads](#leads) — 6 ops (4 mutating)
-- [Leases](#leases) — 3 ops (1 mutating)
+- [Leases](#leases) — 4 ops (2 mutating)
 - [Listings](#listings) — 1 ops (0 mutating)
-- [Mailing Letters](#mailing-letters) — 3 ops (2 mutating)
-- [Occupancies](#occupancies) — 2 ops (1 mutating)
+- [Occupancies](#occupancies) — 3 ops (1 mutating)
 - [Owner Groups](#owner-groups) — 3 ops (2 mutating)
 - [Owners](#owners) — 10 ops (6 mutating)
 - [Payables](#payables) — 1 ops (0 mutating)
 - [Portfolios](#portfolios) — 2 ops (1 mutating)
-- [Prepayments](#prepayments) — 1 ops (1 mutating)
-- [Properties](#properties) — 16 ops (11 mutating)
+- [Properties](#properties) — 17 ops (12 mutating)
 - [Property Groups](#property-groups) — 2 ops (1 mutating)
-- [Recurring Charges](#recurring-charges) — 3 ops (2 mutating)
+- [Purchase Orders](#purchase-orders) — 3 ops (2 mutating)
+- [Recurring Charges](#recurring-charges) — 4 ops (3 mutating)
+- [Rental Application Statuses](#rental-application-statuses) — 1 ops (0 mutating)
 - [Rental Applications](#rental-applications) — 6 ops (4 mutating)
-- [Security Deposits](#security-deposits) — 1 ops (1 mutating)
 - [Showings](#showings) — 3 ops (2 mutating)
 - [Tenant Ledgers](#tenant-ledgers) — 1 ops (0 mutating)
-- [Tenants](#tenants) — 7 ops (5 mutating)
-- [Unit Types](#unit-types) — 3 ops (2 mutating)
-- [Units](#units) — 15 ops (11 mutating)
+- [Tenants](#tenants) — 6 ops (4 mutating)
+- [Unit Types](#unit-types) — 5 ops (2 mutating)
+- [Units](#units) — 16 ops (12 mutating)
 - [Users](#users) — 1 ops (0 mutating)
 - [Vendors](#vendors) — 7 ops (5 mutating)
-- [Work Orders](#work-orders) — 8 ops (6 mutating)
+- [Work Orders](#work-orders) — 9 ops (6 mutating)
 
 ---
 
@@ -67,18 +66,6 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | GET | `/bank_accounts` | `getBankAccounts` | List All Bank Accounts | READ |
 | POST | `/bank_accounts/bulk` | `bulkCreateBankAccounts` | Bulk Create Bank Accounts | DESTRUCTIVE (bulk) |
 
-## Bank Adjustments
-
-| Method | Path | Operation ID | Summary | Class |
-|---|---|---|---|---|
-| POST | `/bank_adjustments/bulk` | `bulkBankAdjustments` | Bulk Create Bank Adjustments | DESTRUCTIVE (bulk) |
-
-## Bank Statements
-
-| Method | Path | Operation ID | Summary | Class |
-|---|---|---|---|---|
-| POST | `/bank_statements/bulk` | `bulkCreateBankStatements` | Bulk Create Bank Statements | DESTRUCTIVE (bulk) |
-
 ## Bills
 
 | Method | Path | Operation ID | Summary | Class |
@@ -86,8 +73,10 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | GET | `/bills` | `getBills` | List All Bills | READ |
 | POST | `/bills` | `createBill` | Create Bill | WRITE |
 | PATCH | `/bills/{billId}` | `updateBill` | Update Bill | WRITE |
+| GET | `/bills/attachments` | `listBillAttachments` | List All Bill Attachments | READ |
 | POST | `/bills/{BillId}/attachments` | `createBillAttachment` | Create Bill Attachment | WRITE |
 | POST | `/bills/bulk` | `bulkCreateBill` | Bulk Create Bills | DESTRUCTIVE (bulk) |
+| POST | `/bills/bulk/async` | `bulkCreateBillAsync` | Bulk Create Bills (Async) | DESTRUCTIVE (bulk) |
 
 ## Charges
 
@@ -96,6 +85,7 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | GET | `/charges` | `getCharges` | List All Charges | READ |
 | POST | `/charges` | `createCharge` | Create Charges | WRITE |
 | POST | `/charges/bulk` | `bulkCreateCharge` | Bulk Create Charges | DESTRUCTIVE (bulk) |
+| POST | `/charges/bulk/async` | `bulkCreateChargeAsync` | Bulk Create Charges (Async) | DESTRUCTIVE (bulk) |
 | POST | `/charges/{ChargeId}/attachments` | `createChargeAttachment` | Create Charge Attachment | WRITE |
 
 ## Community Association Bank Balances
@@ -145,7 +135,7 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/ca/violations` | `getCaViolations` | List All Community Association Violations | READ |
-| POST | `/ca/violations` | `createCaViolation` | Create Community Association Violations  | WRITE |
+| POST | `/ca/violations` | `createCaViolation` | Create Community Association Violations | WRITE |
 | POST | `/ca/violations/{violationId}/attachments` | `createCaViolationAttachment` | Create Community Association Violations Attachment | WRITE |
 | PATCH | `/ca/violations/{violationId}` | `updateCaViolation` | Update Community Association Violations | WRITE |
 
@@ -160,6 +150,8 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/corporate_entities` | `getCorporateEntities` | List All Corporate Entities | READ |
+| POST | `/corporate_entities/{CorporateEntityId}/attachments` | `createCorporateEntityAttachment` | Create Corporate Entity Attachment | WRITE |
+| GET | `/corporate_entities/attachments` | `listCorporateEntityAttachments` | List All Corporate Entity Attachments | READ |
 
 ## Corporate General Ledger Accounts
 
@@ -178,6 +170,13 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/delinquent_charges` | `getDelinquentCharges` | List All Delinquent Charges | READ |
+
+## Folders
+
+| Method | Path | Operation ID | Summary | Class |
+|---|---|---|---|---|
+| GET | `/folders` | `getfolders` | List All Folders | READ |
+| POST | `/folders/bulk` | `bulkCreateFolders` | Bulk Create Folders | DESTRUCTIVE (bulk) |
 
 ## General Ledger Accounts
 
@@ -202,11 +201,24 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | PATCH | `/inspections/{InspectionId}` | `updateInspection` | Update Inspection | WRITE |
 | DELETE | `/inspections/{InspectionId}` | `deleteInspection` | Delete Inspection | DESTRUCTIVE (delete) |
 
+## Inventories
+
+| Method | Path | Operation ID | Summary | Class |
+|---|---|---|---|---|
+| GET | `/inventories` | `getInventories` | List All Inventories | READ |
+| POST | `/inventories` | `createInventory` | Create Inventory | WRITE |
+| POST | `/inventories/bulk` | `bulkCreateInventories` | Bulk Create Inventories | DESTRUCTIVE (bulk) |
+| PATCH | `/inventories/{Id}` | `updateInventory` | Update Inventory | WRITE |
+| DELETE | `/inventories/{Id}` | `deleteInventory` | Delete Inventory | DESTRUCTIVE (delete) |
+
 ## Inventory Locations
 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/inventory_locations` | `getInventoryLocations` | List All Inventory Locations | READ |
+| POST | `/inventory_locations` | `createInventoryLocation` | Create an Inventory Location | WRITE |
+| POST | `/inventory_locations/bulk` | `bulkCreateInventoryLocations` | Bulk Create Inventory Locations | DESTRUCTIVE (bulk) |
+| PATCH | `/inventory_locations/{Id}` | `updateInventoryLocation` | Update Inventory Location | WRITE |
 
 ## Jobs
 
@@ -247,6 +259,7 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/leases` | `getLeases` | List All Leases | READ |
+| PATCH | `/leases/{LeaseId}` | `updateLease` | Update Lease | WRITE |
 | GET | `/leases/renewal_pricings` | `getLeaseRenewalPricings` | List All Lease Renewal Pricings | READ |
 | PUT | `/leases/renewal_pricings/bulk` | `putBulkLeaseRenewalPricings` | Bulk Put Lease Renewal Pricings | DESTRUCTIVE (bulk) |
 
@@ -256,19 +269,12 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 |---|---|---|---|---|
 | GET | `/listings` | `getListings` | List All Listings | READ |
 
-## Mailing Letters
-
-| Method | Path | Operation ID | Summary | Class |
-|---|---|---|---|---|
-| GET | `/mailing_letter` | `getMailingLetters` | List Mailing Letters | READ |
-| PATCH | `/mailing_letter/{mailingLetterId}` | `updateMailingLetter` | Update Mailing Letter | WRITE |
-| PATCH | `/mailing_letter/bulk_update` | `bulkUpdateMailingLetter` | Bulk Update Mailing Letters | DESTRUCTIVE (bulk) |
-
 ## Occupancies
 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | POST | `/occupancies/{OccupancyId}/attachments` | `createOccupancyAttachment` | Create Occupancy Attachment | WRITE |
+| GET | `/occupancies/attachments` | `listOccupancyAttachments` | List All Occupancy Attachments | READ |
 | GET | `/occupancies/documents` | `getOccupancyDocuments` | List All Occupancies Documents | READ |
 
 ## Owner Groups
@@ -307,18 +313,13 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | GET | `/portfolios` | `getPortfolios` | List All Portfolios | READ |
 | PATCH | `/portfolios/{portfolioId}` | `updatePortfolio` | Update a Portfolio | WRITE |
 
-## Prepayments
-
-| Method | Path | Operation ID | Summary | Class |
-|---|---|---|---|---|
-| POST | `/prepayments/bulk` | `bulkCreatePrepayments` | Bulk Create Prepayments | DESTRUCTIVE (bulk) |
-
 ## Properties
 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/properties` | `getProperties` | List All Properties | READ |
 | POST | `/properties/bulk` | `bulkCreateProperties` | Bulk Create Properties | DESTRUCTIVE (bulk) |
+| PUT | `/properties/amenity_pricings/bulk` | `bulkUpdateAmenityPricings` | Bulk Update Amenity Pricings | DESTRUCTIVE (bulk) |
 | PATCH | `/properties/{propertyId}` | `updateProperty` | Update Property | WRITE |
 | GET | `/properties/attachments` | `listPropertyAttachments` | List All Property Attachments | READ |
 | POST | `/properties/{PropertyId}/attachments` | `createPropertyAttachment` | Create Property Attachment | WRITE |
@@ -341,13 +342,28 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | GET | `/property_groups` | `getPropertyGroups` | List All Property Groups | READ |
 | PATCH | `/property_groups/{propertyGroupId}` | `updatePropertyGroup` | Update a Property Group | WRITE |
 
+## Purchase Orders
+
+| Method | Path | Operation ID | Summary | Class |
+|---|---|---|---|---|
+| GET | `/purchase_orders` | `getPurchaseOrders` | List All Purchase Orders | READ |
+| POST | `/purchase_orders` | `createPurchaseOrder` | Create Purchase Order | WRITE |
+| PATCH | `/purchase_orders/{purchaseOrderId}` | `updatePurchaseOrder` | Update Purchase Order | WRITE |
+
 ## Recurring Charges
 
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/recurring_charges` | `getRecurringCharges` | List All Recurring Charges | READ |
 | POST | `/recurring_charges` | `createRecurringCharges` | Create Recurring Charges | WRITE |
+| POST | `/recurring_charges/bulk` | `bulkCreateRecurringCharges` | Bulk Create Recurring Charges | DESTRUCTIVE (bulk) |
 | PATCH | `/recurring_charges/{recurringChargeId}` | `updateRecurringCharge` | Update Recurring Charges | WRITE |
+
+## Rental Application Statuses
+
+| Method | Path | Operation ID | Summary | Class |
+|---|---|---|---|---|
+| GET | `/rental_application_statuses` | `getRentalApplicationStatuses` | List All Rental Application Statuses | READ |
 
 ## Rental Applications
 
@@ -359,12 +375,6 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | GET | `/rental_applications/notes` | `getRentalApplicationsNotes` | List All Rental Applications Notes | READ |
 | POST | `/rental_applications/{RentalApplicationId}/notes` | `createRentalApplicationNote` | Create Rental Application Note | WRITE |
 | PATCH | `/rental_applications/{RentalApplicationId}/notes/{Id}` | `updateRentalApplicationNote` | Update Rental Application Note | WRITE |
-
-## Security Deposits
-
-| Method | Path | Operation ID | Summary | Class |
-|---|---|---|---|---|
-| POST | `/security_deposits/bulk` | `bulkCreateSecurityDeposits` | Bulk Create Security Deposits | DESTRUCTIVE (bulk) |
 
 ## Showings
 
@@ -389,7 +399,6 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | GET | `/tenants/notes` | `getTenantsNotes` | List All Tenants Notes | READ |
 | POST | `/tenants/{TenantId}/notes` | `createTenantNote` | Create Tenant Note | WRITE |
 | PATCH | `/tenants/{TenantId}/notes/{Id}` | `updateTenantNote` | Update Tenant Note | WRITE |
-| POST | `/tenants/bulk` | `bulkCreateTenants` | Bulk Create Tenants | DESTRUCTIVE (bulk) |
 | PATCH | `/tenants/bulk` | `bulkUpdateTenants` | Bulk Update Tenants | DESTRUCTIVE (bulk) |
 
 ## Unit Types
@@ -397,6 +406,8 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | Method | Path | Operation ID | Summary | Class |
 |---|---|---|---|---|
 | GET | `/unit_types` | `getUnitTypes` | List All Unit Types | READ |
+| GET | `/unit_types/photos` | `getUnitTypesPhotos` | List All Unit Types Photos | READ |
+| GET | `/unit_types/marketing_photos` | `getUnitTypesMarketingPhotos` | List All Unit Types Marketing Photos | READ |
 | POST | `/unit_types/bulk` | `bulkCreateUnitTypes` | Bulk Create Unit Types | DESTRUCTIVE (bulk) |
 | PATCH | `/unit_types/{unitTypeId}` | `updateUnitType` | Update Unit Type | WRITE |
 
@@ -406,6 +417,7 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 |---|---|---|---|---|
 | GET | `/units` | `getUnits` | List All Units | READ |
 | POST | `/units/bulk` | `bulkCreateUnits` | Bulk Create Units | DESTRUCTIVE (bulk) |
+| PATCH | `/units/bulk` | `bulkUpdateUnits` | Bulk Update Units | DESTRUCTIVE (bulk) |
 | PUT | `/units/pricing_matrices/bulk` | `putBulkUnitPricingMatrix` | Bulk Put Unit Pricing Matrix | DESTRUCTIVE (bulk) |
 | PUT | `/units/pricing_matrices/bulk/async` | `putBulkUnitPricingMatrixAsync` | Bulk Put Unit Pricing Matrix (Async) | DESTRUCTIVE (bulk) |
 | PATCH | `/units/{unitId}` | `updateUnit` | Update Unit | WRITE |
@@ -448,6 +460,6 @@ Generated from `database_api_March_1_2026.html` (Redocly export, embedded OpenAP
 | PATCH | `/work_orders/{workOrderId}` | `updateWorkOrder` | Update Work Order | WRITE |
 | POST | `/work_orders/{WorkOrderId}/attachments` | `createWorkOrderAttachment` | Create Work Order Attachment | WRITE |
 | DELETE | `/work_orders/{WorkOrderId}/attachments/{AttachmentId}` | `deleteWorkOrderAttachment` | Delete Work Order Attachment | DESTRUCTIVE (delete) |
+| GET | `/work_orders/notes` | `getWorkOrdersNotes` | List All Work Order Notes | READ |
 | POST | `/work_orders/{WorkOrderId}/notes` | `createWorkOrderNote` | Create Work Order Note | WRITE |
 | PATCH | `/work_orders/{WorkOrderId}/notes/{Id}` | `updateWorkOrderNote` | Update Work Order Note | WRITE |
-
